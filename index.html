@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proxima International Academy — Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="theme-strip" aria-hidden="true">
+    <span class="strip-blue"></span>
+    <span class="strip-red"></span>
+    <span class="strip-green"></span>
+  </div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <img class="logo-img" src="assets/logo.png" alt="Proxima International Academy logo" />
+        <div class="header-text">
+          <h1>Proxima International Academy</h1>
+          <p class="tagline">105 Questions Quiz Board</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="dot dot-blue"></span>
+        <span class="dot dot-red"></span>
+        <span class="dot dot-green"></span>
+        Assessment Portal
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="question-panel" id="questionPanel">
+      <div class="panel-top">
+        <p class="panel-label">Current Question</p>
+        <div class="timer-bar">
+          <span class="timer-display" id="timerDisplay">60</span>
+          <p class="timeout-msg" id="timeoutMsg" hidden>⏱ Time Out!</p>
+          <div class="timer-btns">
+            <button type="button" class="btn-timer active" data-sec="60">60s</button>
+            <button type="button" class="btn-timer" data-sec="30">30s</button>
+            <button type="button" class="btn-timer" data-sec="15">15s</button>
+          </div>
+          <button type="button" class="btn-pass" id="passBtn">Pass → 30s</button>
+        </div>
+      </div>
+      <div class="question-panel-inner">
+        <span class="question-badge" id="questionBadge">Q —</span>
+        <div class="question-content">
+          <p class="question-text" id="questionText">Question number click garnus — yaha question dekhincha.</p>
+          <div class="options-grid" id="optionsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-bar">
+      <div class="stat stat-selected">
+        <span class="stat-icon stat-icon-green">●</span>
+        <span class="stat-value" id="selectedCount">0</span>
+        <span class="stat-label">Selected</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat stat-total">
+        <span class="stat-icon stat-icon-red">●</span>
+        <span class="stat-value" id="totalCount">105</span>
+        <span class="stat-label">Total</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-label" id="progressLabel">0%</span>
+      </div>
+    </section>
+
+    <section class="quiz-board">
+      <div class="board-header">
+        <span class="board-title">Question Board</span>
+        <div class="board-legend">
+          <span class="legend-item"><i class="leg leg-green"></i> Done</span>
+          <span class="legend-item"><i class="leg leg-green-light"></i> Active</span>
+          <span class="legend-item"><i class="leg leg-green"></i> Q No.</span>
+        </div>
+        <span class="board-hint">1 – 105 · 15 per row</span>
+      </div>
+      <div class="box-grid" id="boxGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 Proxima International Academy</p>
+  </footer>
+
+  <script src="questions.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
