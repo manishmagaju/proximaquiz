@@ -1,6 +1,6 @@
 const TOTAL_BOXES = QUESTIONS.length;
 const selectedBoxes = new Set();
-const userAnswers = new Map();
+const revealedAnswers = new Set();
 const passClickCounts = new Map();
 let activeQuestion = null;
 
@@ -8,8 +8,107 @@ let timerDuration = 60;
 let timeLeft = 60;
 let timerInterval = null;
 let isTimedOut = false;
+let audioCtx = null;
+
+function getAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playComedyBeep(ctx, start, freq, duration, volume = 0.18, type = "square") {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  const end = start + duration;
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.001, end);
+  osc.start(start);
+  osc.stop(end + 0.05);
+}
+
+function playSlideWhistle(ctx, start, duration, fromFreq, toFreq, volume = 0.16) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(fromFreq, start);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(toFreq, 40), start + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(volume, start + 0.05);
+  gain.gain.linearRampToValueAtTime(volume * 0.85, start + duration * 0.7);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  osc.start(start);
+  osc.stop(start + duration + 0.05);
+}
+
+function playSadTrombone(ctx, start) {
+  const notes = [349.23, 329.63, 311.13, 293.66, 277.18];
+  notes.forEach((freq, i) => {
+    const t = start + i * 0.38;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const dur = 0.34;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.14, t + 0.04);
+    gain.gain.setValueAtTime(0.1, t + dur * 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  });
+}
+
+function playTimeoutAlarm() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const t0 = ctx.currentTime;
+
+  playSlideWhistle(ctx, t0, 0.55, 280, 1200, 0.14);
+  playSlideWhistle(ctx, t0 + 0.5, 0.7, 1400, 180, 0.17);
+
+  playComedyBeep(ctx, t0 + 1.35, 523, 0.12, 0.2);
+  playComedyBeep(ctx, t0 + 1.52, 392, 0.12, 0.2);
+  playComedyBeep(ctx, t0 + 1.69, 311, 0.12, 0.2);
+
+  playSadTrombone(ctx, t0 + 2.0);
+
+  const boings = [880, 1047, 784, 1175, 659, 988, 523];
+  boings.forEach((freq, i) => {
+    playComedyBeep(ctx, t0 + 3.95 + i * 0.11, freq, 0.09, 0.15, "triangle");
+  });
+
+  playComedyBeep(ctx, t0 + 4.85, 110, 0.55, 0.22, "sawtooth");
+  playComedyBeep(ctx, t0 + 5.05, 90, 0.45, 0.2, "square");
+}
+
+document.addEventListener(
+  "click",
+  () => getAudioContext(),
+  { once: true, capture: true }
+);
 
 const OPTION_LABELS = ["A", "B", "C", "D"];
+
+const GROUP_COUNT = 5;
+const GROUP_NAMES = ["Group 1", "Group 2", "Group 3", "Group 4", "Group 5"];
+const groupScores = Array(GROUP_COUNT).fill(0);
+
+function getCorrectAnswerText(num) {
+  const data = QUESTIONS[num - 1];
+  return `${OPTION_LABELS[data.correct]}. ${data.options[data.correct]}`;
+}
 
 function stopTimer() {
   if (timerInterval) {
@@ -33,6 +132,7 @@ function showTimeOut() {
   el.classList.add("timed-out");
   document.getElementById("timeoutMsg").hidden = false;
   document.getElementById("questionPanel").classList.add("timed-out-panel");
+  playTimeoutAlarm();
 }
 
 function updateTimerDisplay() {
@@ -117,9 +217,29 @@ function handlePassClick() {
 
 function syncBoxState(num, el) {
   el.classList.remove("answered-correct", "answered-wrong");
-  if (userAnswers.has(num)) {
-    const isCorrect = userAnswers.get(num) === QUESTIONS[num - 1].correct;
-    el.classList.add(isCorrect ? "answered-correct" : "answered-wrong");
+  if (revealedAnswers.has(num)) {
+    el.classList.add("answered-correct");
+  }
+}
+
+function updateAnswerUI(num) {
+  const btn = document.getElementById("showAnswerBtn");
+  const answerEl = document.getElementById("answerText");
+
+  if (!num) {
+    btn.hidden = true;
+    answerEl.hidden = true;
+    return;
+  }
+
+  if (revealedAnswers.has(num)) {
+    btn.hidden = true;
+    answerEl.textContent = getCorrectAnswerText(num);
+    answerEl.hidden = false;
+  } else {
+    btn.hidden = false;
+    answerEl.hidden = true;
+    answerEl.textContent = "";
   }
 }
 
@@ -139,41 +259,6 @@ function renderBoxes() {
   }
 }
 
-function renderOptions(num) {
-  const optionsGrid = document.getElementById("optionsGrid");
-  optionsGrid.innerHTML = "";
-
-  const data = QUESTIONS[num - 1];
-  const savedAnswer = userAnswers.get(num);
-
-  data.options.forEach((text, index) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "option-btn";
-    btn.dataset.index = index;
-
-    const label = document.createElement("span");
-    label.className = "option-label";
-    label.textContent = OPTION_LABELS[index];
-
-    const optionText = document.createElement("span");
-    optionText.className = "option-text";
-    optionText.textContent = text;
-
-    btn.appendChild(label);
-    btn.appendChild(optionText);
-
-    if (savedAnswer !== undefined) {
-      if (index === savedAnswer) btn.classList.add("picked");
-      if (index === data.correct) btn.classList.add("correct");
-      else if (index === savedAnswer) btn.classList.add("wrong");
-    }
-
-    btn.addEventListener("click", () => selectOption(num, index));
-    optionsGrid.appendChild(btn);
-  });
-}
-
 function setActiveBoxHighlight(num) {
   document.querySelectorAll(".quiz-box.active-q").forEach((box) => {
     box.classList.remove("active-q");
@@ -190,15 +275,17 @@ function showQuestion(num) {
   document.getElementById("questionPanel").classList.remove("timed-out-panel");
   document.getElementById("questionBadge").textContent = `Q ${num}`;
   document.getElementById("questionText").textContent = QUESTIONS[num - 1].q;
-  renderOptions(num);
+  updateAnswerUI(num);
   setActiveBoxHighlight(num);
   document.getElementById("questionPanel").classList.add("active");
   updatePassBtnState();
   startTimer();
 }
 
-function selectOption(num, index) {
-  userAnswers.set(num, index);
+function revealAnswer(num) {
+  if (!num || revealedAnswers.has(num)) return;
+
+  revealedAnswers.add(num);
   passClickCounts.delete(num);
 
   const box = document.querySelector(`.quiz-box[data-number="${num}"]`);
@@ -213,7 +300,7 @@ function selectOption(num, index) {
   stopTimer();
   clearTimeOut();
   document.getElementById("questionPanel").classList.remove("timed-out-panel");
-  renderOptions(num);
+  updateAnswerUI(num);
   updatePassBtnState();
   updateStats();
 }
@@ -240,13 +327,71 @@ function updateStats() {
   document.getElementById("progressLabel").textContent = `${pct}%`;
 }
 
+function changeGroupScore(groupIndex, delta) {
+  groupScores[groupIndex] = Math.max(0, groupScores[groupIndex] + delta);
+  renderScoreboard();
+}
+
+function createMarkButton(name, groupIndex, label, delta, className) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `btn-mark ${className}`;
+  btn.textContent = label;
+  btn.setAttribute("aria-label", `${name} ${label} mark${Math.abs(delta) === 1 ? "" : "s"}`);
+  btn.addEventListener("click", () => changeGroupScore(groupIndex, delta));
+  return btn;
+}
+
+function renderScoreboard() {
+  const grid = document.getElementById("scoreboardGrid");
+  grid.innerHTML = "";
+  const maxScore = Math.max(...groupScores);
+
+  GROUP_NAMES.forEach((name, i) => {
+    const card = document.createElement("div");
+    card.className = `score-card score-card-${i}`;
+    if (groupScores[i] === maxScore && maxScore > 0) {
+      card.classList.add("leading");
+    }
+
+    const head = document.createElement("div");
+    head.className = "score-card-head";
+
+    const label = document.createElement("span");
+    label.className = "score-card-name";
+    label.textContent = name;
+
+    const value = document.createElement("span");
+    value.className = "score-card-value";
+    value.textContent = groupScores[i];
+    value.setAttribute("aria-live", "polite");
+
+    head.appendChild(label);
+    head.appendChild(value);
+
+    const actions = document.createElement("div");
+    actions.className = "score-card-actions";
+    actions.append(
+      createMarkButton(name, i, "+10", 10, "btn-mark-plus-xl"),
+      createMarkButton(name, i, "−10", -10, "btn-mark-minus-xl")
+    );
+
+    card.append(head, actions);
+    grid.appendChild(card);
+  });
+}
+
 document.querySelectorAll(".btn-timer").forEach((btn) => {
   btn.addEventListener("click", () => setTimerDuration(parseInt(btn.dataset.sec, 10)));
 });
 
 document.getElementById("passBtn").addEventListener("click", handlePassClick);
+document.getElementById("showAnswerBtn").addEventListener("click", () => {
+  if (activeQuestion) revealAnswer(activeQuestion);
+});
 
 renderBoxes();
+renderScoreboard();
 updateTimerDisplay();
 updatePassBtnState();
 updateStats();

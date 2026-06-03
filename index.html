@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -23,16 +24,15 @@
       <div class="brand">
         <img class="logo-img" src="assets/logo.png" alt="Proxima International Academy logo" />
         <div class="header-text">
-          <h1>Proxima International Academy</h1>
-          <p class="tagline">105 Questions Quiz Board</p>
+          <h1 class="school-title">
+            <span class="title-proxima">Proxima</span>
+            <span class="title-international">International</span>
+            <span class="title-academy">Academy</span>
+          </h1>
         </div>
       </div>
-      <div class="header-badge">
-        <span class="dot dot-blue"></span>
-        <span class="dot dot-red"></span>
-        <span class="dot dot-green"></span>
-        Assessment Portal
-      </div>
+      <span class="category-badge header-category-center">4–6 Category</span>
+      <p class="header-quiz-sub">105 Questions Quiz Board</p>
     </div>
   </header>
 
@@ -40,8 +40,11 @@
     <section class="question-panel" id="questionPanel">
       <div class="panel-top">
         <p class="panel-label">Current Question</p>
-        <div class="timer-bar">
-          <span class="timer-display" id="timerDisplay">60</span>
+        <div class="timer-zone">
+          <div class="timer-display-wrap">
+            <span class="timer-display" id="timerDisplay">60</span>
+            <span class="timer-unit">SEC</span>
+          </div>
           <p class="timeout-msg" id="timeoutMsg" hidden>⏱ Time Out!</p>
           <div class="timer-btns">
             <button type="button" class="btn-timer active" data-sec="60">60s</button>
@@ -54,8 +57,11 @@
       <div class="question-panel-inner">
         <span class="question-badge" id="questionBadge">Q —</span>
         <div class="question-content">
-          <p class="question-text" id="questionText">Question number click garnus — yaha question dekhincha.</p>
-          <div class="options-grid" id="optionsGrid"></div>
+          <div class="question-row">
+            <p class="question-text" id="questionText">Question number click garnus — yaha question dekhincha.</p>
+            <button type="button" class="btn-show-answer" id="showAnswerBtn" hidden>Show Answer</button>
+          </div>
+          <p class="answer-text" id="answerText" hidden></p>
         </div>
       </div>
     </section>
@@ -78,6 +84,17 @@
         </div>
         <span class="progress-label" id="progressLabel">0%</span>
       </div>
+    </section>
+
+    <section class="scoreboard" aria-label="Score board">
+      <div class="scoreboard-head">
+        <div class="scoreboard-head-left">
+          <span class="scoreboard-title">Score Board</span>
+          <span class="category-badge category-badge-sm">4–6 Category</span>
+        </div>
+        <span class="scoreboard-hint">+10 · −10</span>
+      </div>
+      <div class="scoreboard-grid" id="scoreboardGrid"></div>
     </section>
 
     <section class="quiz-board">
